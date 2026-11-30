@@ -94,10 +94,10 @@
 
 ## フェーズ3: 保存（`src/lib/storage.ts`）
 
-- [ ] セーブデータのスキーマ（`version`, `state`, `messages`, `savedAt`）を Zod で定義する
-- [ ] `save` / `load` / `clear` / `hasSave`
-- [ ] 読み込み時に検証し、不正なデータや古い形式なら破棄して `null` を返す
-- [ ] テスト: 正常に保存・復元できる、壊れた JSON、バージョン違い、必須項目の欠落（localStorage はテスト用の実装を注入する）
+- [x] セーブデータのスキーマ（`version`, `state`, `messages`, `savedAt`）を Zod で定義する
+- [x] `saveGame` / `loadGame` / `clearSave` / `hasSave`（書き込み失敗は例外にせず false を返す）
+- [x] 読み込み時に検証し、不正なデータ・古い形式・終了済みのゲームなら破棄して `null` を返す
+- [x] テスト: 正常に保存・復元できる、壊れた JSON、バージョン違い、必須項目の欠落（localStorage はテスト用の実装を注入する）
 
 ## フェーズ4: UI（`src/app/page.tsx` + `src/components/`）
 
