@@ -42,3 +42,6 @@ next-env.d.ts
 
 # .env.example はキー名だけなのでコミットする
 !.env.example
+
+# ブラウザ検証ツール（Playwright MCP）のスクリーンショットやログ
+/.playwright-mcp/
