@@ -1,0 +1,120 @@
+# 実装計画 TODO
+
+`CLAUDE.md`（仕様）と `docs/world.md`（世界設定）をもとにした実装順のチェックリスト。
+各フェーズの終わりに `pnpm test` / `pnpm lint` / `pnpm build` が通る状態でコミットする（1コミット1目的）。
+
+## 設計の決定事項
+
+1. **戦闘**: `GameState.battle` で敵への成功回数を持ち、撃破はコードで判定する。AI の文脈には任せない
+2. **物語フラグ**: `GameState.flags` で持つ。ガルドを見逃したか（`spareGald`）、ザイラスの試練に成功したか（`passedTrial`）
+3. **技・魔法**: MP 消費と判定ボーナスはコード側で処理する。AI は技名を渡すだけ
+
+4. **ツール**: 戦闘開始用に `startBattle` ツールを追加する。フラグは `updateStatus` の引数で立てる（`CLAUDE.md` のツール表に反映済み）
+
+- [ ] 使用する Gemini Flash 系モデルの ID を確認し、`.env.local` に設定する
+
+## フェーズ0: プロジェクトの土台
+
+- [ ] `create-next-app` で Next.js（App Router・TypeScript・Tailwind・ESLint・`src/`）を作る（`pnpm`）
+- [ ] 依存を追加する: `ai`, `@ai-sdk/react`, `@ai-sdk/google`, `zod`
+- [ ] 開発依存を追加する: `vitest`
+- [ ] `package.json` に `test` スクリプトを追加し、`engines.node >= 22` を指定する
+- [ ] `.env.example` を作る（`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`）。`.gitignore` に `.env*.local` が入っているか確認する
+- [ ] Prettier/ESLint の設定をそろえる（セミコロンあり・シングルクォート・2スペース）
+- [ ] `node_modules/ai/docs/` と `node_modules/next/dist/docs/` を読み、`streamText`・`tool`・`useChat`・Route Handler の現行 API を確認する
+
+## フェーズ1: ゲームロジック（純粋関数 + Vitest）
+
+テストを先に書いてから実装する（Red → Green → Refactor）。
+
+### `src/lib/game/world.ts`
+- [ ] 舞台・人物・職業・技・モンスター・アイテム・宿屋・ターン配分を定数として定義する（`docs/world.md` が正）
+
+### `src/lib/game/state.ts`
+- [ ] `GameState` の Zod スキーマと型（name, job, hp/maxHp, mp/maxMp, attack, defense, gold, items, turn, status, battle, flags）
+  - `battle: { enemyId, successes, required, fleeable, shielded } | null`（`shielded` はフロストウォールの効果）
+  - `flags: { spareGald: boolean, passedTrial: boolean }`（キーは固定し、Zod の enum で未知のフラグを拒否する）
+- [ ] `createInitialState(name, job)`（職業別の初期ステータスと癒やしの葉 ×2、`battle: null`、フラグはすべて false）
+- [ ] テスト: 3職業の初期値、不正な職業・空の名前を拒否する、未知のフラグを拒否する
+
+### `src/lib/game/skills.ts`（技・魔法）
+- [ ] `useSkill(state, skillId, enemy?)` → MP を消費した状態と判定ボーナスを返す
+  - 自分の職業の技でなければエラー、MP が足りなければエラー（状態は変えない）
+  - 敵の系統によるボーナスを加える（ブレイズは霧系に +8、退魔の光は闇系に +8、それ以外は +5）
+  - 癒やしの祈りは HP を 12 回復（判定なし）、フロストウォールは `battle.shielded = true`
+- [ ] テスト: MP がちょうど足りる／1足りない、他職業の技、系統ボーナスの有無、戦闘外でフロストウォールを使う
+
+### `src/lib/game/battle.ts`（戦闘）
+- [ ] `startBattle(state, enemyId)`: `world.ts` から必要成功回数を引く。ボス戦は逃走不可にする
+  - ラスボスの必要成功回数: 基本は 4。`passedTrial` なら 3、`spareGald` ならさらに −1（下限 1）
+- [ ] `resolveAttack(state, checkResult)`: 成功なら `successes + 1` して、規定数に達したら撃破して報酬ゴールドを加える。失敗なら `max(1, 敵の攻撃力 - 防御)` のダメージを受ける（`shielded` のときは 0 にして解除）
+- [ ] `flee(state, checkResult | 'smokeBomb')`: 逃げられない戦闘ではエラー。煙玉は確実に成功し、1個消費する
+- [ ] 戦闘中でないのに攻撃・逃走しようとしたらエラー
+- [ ] テスト: 撃破の境界（required − 1 / required）、ダメージの下限 1、シールドで 0、ボスから逃げる、フラグの組み合わせごとのラスボスの必要回数
+
+### `src/lib/game/dice.ts`
+- [ ] `rollD20(rng)` と `rollCheck({ modifier, target }, rng)` → `{ roll, modifier, total, target, success, critical, fumble }`
+- [ ] テスト: 出目1は必ず失敗、出目20は必ず成功、total と target が同じなら成功（境界値）、1つ足りなければ失敗
+
+### `src/lib/game/effects.ts`
+- [ ] `applyEffect(state, effect)`（HP/MP/ゴールド/アイテムの増減、フラグの設定）
+- [ ] 範囲の保証: HP・MP は 0〜最大値、ゴールド・個数は 0 未満にならない、個数が 0 になったアイテムは消す
+- [ ] 買い物: ゴールドが足りないときはエラーを返す（勝手に 0 にしない）
+- [ ] `isGameOver(state)`: HP が 0 ならゲームオーバー
+- [ ] テスト: 境界値（最大値を超える回復、0 を下回るダメージ、ちょうど 0、持っていないアイテムを使う）
+
+### `src/lib/game/turn.ts`（ターン制御）
+- [ ] `advanceTurn(state)` と、ターン数から GM への指示（通常 / 20ターン以降はクライマックス / 30ターンで強制終幕）を返す関数
+- [ ] テスト: 19・20・29・30ターン目の境界
+
+### `src/lib/game/prompt.ts`
+- [ ] 世界設定・GM の語りのルール・現在の状態・ターン指示を組み込んだシステムプロンプトを生成する
+- [ ] テスト: 現在のステータスとターン指示が含まれること、20/30ターン目で指示が変わること
+
+## フェーズ2: AI ルート（`src/app/api/chat/route.ts`）
+
+- [ ] `streamText` + `@ai-sdk/google` で Gemini を呼ぶ（モデル ID は `GEMINI_MODEL` から読む。Node.js ランタイム）
+- [ ] ツールを定義する（引数は Zod で検証し、計算は純粋関数に任せる）
+  - [ ] `startBattle`: 敵 ID を受け取って `battle` を開始し、敵の情報（名前・必要成功回数・逃走可否）を返す。戦闘中に呼ばれたらエラー
+  - [ ] `rollCheck`: 乱数はサーバー側で生成し、出目と成否を返す。引数は `{ kind, difficulty, skillId? }`
+    - 修正値はコードが計算する（職業の得意判定 + 技のボーナス）。AI に数値を渡させない
+    - 戦闘中の攻撃判定なら `resolveAttack` を続けて適用し、撃破や被ダメージの結果も返す
+  - [ ] `updateStatus`: `applyEffect` を適用し、適用後の状態を返す（フラグの設定を含む）。HP 0 ならゲームオーバーを確定する
+  - [ ] `presentChoices`: 2〜4個の選択肢を受け取る（クライアントでボタンとして描画する）
+  - [ ] `endGame`: クリア / ゲームオーバーで終了する
+- [ ] 状態の受け渡し: クライアントが `GameState` を送り、サーバーで Zod 検証してからツールに使う
+- [ ] ツール呼び出しのループ上限（stop 条件）を決め、`presentChoices` か `endGame` でそのターンを終える
+- [ ] エラー時（API キーなし・レート制限など）に適切なステータスとメッセージを返す
+- [ ] （任意）モデル部分だけをモックしたルートのテスト
+
+## フェーズ3: 保存（`src/lib/storage.ts`）
+
+- [ ] セーブデータのスキーマ（`version`, `state`, `messages`, `savedAt`）を Zod で定義する
+- [ ] `save` / `load` / `clear` / `hasSave`
+- [ ] 読み込み時に検証し、不正なデータや古い形式なら破棄して `null` を返す
+- [ ] テスト: 正常に保存・復元できる、壊れた JSON、バージョン違い、必須項目の欠落（localStorage はテスト用の実装を注入する）
+
+## フェーズ4: UI（`src/app/page.tsx` + `src/components/`）
+
+- [ ] 画面の状態遷移: タイトル → キャラ作成 → 冒険 → エンディング → タイトル
+- [ ] タイトル画面: 「はじめから」「つづきから」（セーブがあるときだけ押せる）。上書き時は確認ダイアログを出す
+- [ ] キャラ作成: 名前の入力（必須・長さ制限）と職業選び（初期ステータスを見せる）
+- [ ] 冒険画面
+  - [ ] 物語ログ（`useChat` でストリーミング表示し、新しいメッセージまで自動でスクロールする）
+  - [ ] ダイス判定カード（出目・修正値・目標値・成否、会心・痛恨を強調）
+  - [ ] ステータスパネル（HP/MP バー、ゴールド、所持品、ターン数）
+  - [ ] 戦闘中は敵の名前と撃破までの進み具合（例: ●●○）を表示する
+  - [ ] 選択肢ボタン（ストリーミング完了後に表示し、生成中は押せない）
+  - [ ] エラー表示と「再試行」ボタン
+- [ ] エンディング画面（クリア / ゲームオーバー）→ タイトルへ戻る。セーブを消す
+- [ ] 各ターン終了時にオートセーブする
+- [ ] レスポンシブ（スマホ幅ではステータスを上部に、広い画面ではサイドに）
+
+## フェーズ5: 通しプレイと調整
+
+- [ ] 3職業それぞれで最後まで遊び、クリアとゲームオーバーの両方を確認する
+- [ ] 15〜30ターンに収まるか、20ターン以降にボス戦へ向かうか、30ターンで終わるか確認する
+- [ ] GM が文章だけで数値を変えていないか、既存作品の固有名詞が出ていないか確認する
+- [ ] 難易度（目標値・ダメージ・価格）を調整し、`docs/world.md` に反映する
+- [ ] リロードした後に「つづきから」で正しく再開できるか確認する
+- [ ] `README.md` にセットアップ手順（`.env.local` の設定、`pnpm dev`）を書く
