@@ -11,7 +11,7 @@
 
 4. **ツール**: 戦闘開始用に `startBattle` ツールを追加する。フラグは `updateStatus` の引数で立てる（`CLAUDE.md` のツール表に反映済み）
 
-- [ ] 使用する Gemini Flash 系モデルの ID を確認し、`.env.local` に設定する
+- [x] 使用する Gemini Flash 系モデルの ID を確認し、`.env.local` に設定する
 
 ## フェーズ0: プロジェクトの土台
 
@@ -28,48 +28,51 @@
 テストを先に書いてから実装する（Red → Green → Refactor）。
 
 ### `src/lib/game/world.ts`
-- [ ] 舞台・人物・職業・技・モンスター・アイテム・宿屋・ターン配分を定数として定義する（`docs/world.md` が正）
+- [x] 舞台・人物・職業・技・モンスター・アイテム・宿屋・ターン配分を定数として定義する（`docs/world.md` が正）
 
 ### `src/lib/game/state.ts`
-- [ ] `GameState` の Zod スキーマと型（name, job, hp/maxHp, mp/maxMp, attack, defense, gold, items, turn, status, battle, flags）
+- [x] `GameState` の Zod スキーマと型（name, job, hp/maxHp, mp/maxMp, attack, defense, gold, items, turn, status, battle, flags）
   - `battle: { enemyId, successes, required, fleeable, shielded } | null`（`shielded` はフロストウォールの効果）
   - `flags: { spareGald: boolean, passedTrial: boolean }`（キーは固定し、Zod の enum で未知のフラグを拒否する）
-- [ ] `createInitialState(name, job)`（職業別の初期ステータスと癒やしの葉 ×2、`battle: null`、フラグはすべて false）
-- [ ] テスト: 3職業の初期値、不正な職業・空の名前を拒否する、未知のフラグを拒否する
+- [x] `createInitialState(name, job)`（職業別の初期ステータスと癒やしの葉 ×2、`battle: null`、フラグはすべて false）
+- [x] テスト: 3職業の初期値、不正な職業・空の名前を拒否する、未知のフラグを拒否する
 
 ### `src/lib/game/skills.ts`（技・魔法）
-- [ ] `useSkill(state, skillId, enemy?)` → MP を消費した状態と判定ボーナスを返す
+- [x] `castSkill(state, skillId)`（`use〜` は React Hooks の lint 規則に引っかかるため改名。敵の系統は `state.battle` から引く） → MP を消費した状態と判定ボーナスを返す
   - 自分の職業の技でなければエラー、MP が足りなければエラー（状態は変えない）
   - 敵の系統によるボーナスを加える（ブレイズは霧系に +8、退魔の光は闇系に +8、それ以外は +5）
   - 癒やしの祈りは HP を 12 回復（判定なし）、フロストウォールは `battle.shielded = true`
-- [ ] テスト: MP がちょうど足りる／1足りない、他職業の技、系統ボーナスの有無、戦闘外でフロストウォールを使う
+- [x] テスト: MP がちょうど足りる／1足りない、他職業の技、系統ボーナスの有無、戦闘外でフロストウォールを使う
 
 ### `src/lib/game/battle.ts`（戦闘）
-- [ ] `startBattle(state, enemyId)`: `world.ts` から必要成功回数を引く。ボス戦は逃走不可にする
+- [x] `startBattle(state, enemyId)`: `world.ts` から必要成功回数を引く。ボス戦は逃走不可にする
   - ラスボスの必要成功回数: 基本は 4。`passedTrial` なら 3、`spareGald` ならさらに −1（下限 1）
-- [ ] `resolveAttack(state, checkResult)`: 成功なら `successes + 1` して、規定数に達したら撃破して報酬ゴールドを加える。失敗なら `max(1, 敵の攻撃力 - 防御)` のダメージを受ける（`shielded` のときは 0 にして解除）
-- [ ] `flee(state, checkResult | 'smokeBomb')`: 逃げられない戦闘ではエラー。煙玉は確実に成功し、1個消費する
-- [ ] 戦闘中でないのに攻撃・逃走しようとしたらエラー
-- [ ] テスト: 撃破の境界（required − 1 / required）、ダメージの下限 1、シールドで 0、ボスから逃げる、フラグの組み合わせごとのラスボスの必要回数
+- [x] `resolveAttack(state, checkResult)`: 成功なら `successes + 1` して、規定数に達したら撃破して報酬ゴールドを加える。失敗なら `max(1, 敵の攻撃力 - 防御)` のダメージを受ける（`shielded` のときは 0 にして解除）
+- [x] ラスボスを撃破したら `status: 'cleared'` をコード側で確定する
+- [x] `flee(state, { type: 'check', success } | { type: 'smokeBomb' })`: 逃げられない戦闘ではエラー。煙玉は確実に成功し、1個消費する
+- [x] 戦闘中でないのに攻撃・逃走しようとしたらエラー
+- [x] テスト: 撃破の境界（required − 1 / required）、ダメージの下限 1、シールドで 0、ボスから逃げる、フラグの組み合わせごとのラスボスの必要回数
 
 ### `src/lib/game/dice.ts`
-- [ ] `rollD20(rng)` と `rollCheck({ modifier, target }, rng)` → `{ roll, modifier, total, target, success, critical, fumble }`
-- [ ] テスト: 出目1は必ず失敗、出目20は必ず成功、total と target が同じなら成功（境界値）、1つ足りなければ失敗
+- [x] `rollD20(rng)` と `rollCheck({ modifier, target }, rng)` → `{ roll, modifier, total, target, success, critical, fumble }`
+- [x] テスト: 出目1は必ず失敗、出目20は必ず成功、total と target が同じなら成功（境界値）、1つ足りなければ失敗
 
 ### `src/lib/game/effects.ts`
-- [ ] `applyEffect(state, effect)`（HP/MP/ゴールド/アイテムの増減、フラグの設定）
-- [ ] 範囲の保証: HP・MP は 0〜最大値、ゴールド・個数は 0 未満にならない、個数が 0 になったアイテムは消す
-- [ ] 買い物: ゴールドが足りないときはエラーを返す（勝手に 0 にしない）
-- [ ] `isGameOver(state)`: HP が 0 ならゲームオーバー
-- [ ] テスト: 境界値（最大値を超える回復、0 を下回るダメージ、ちょうど 0、持っていないアイテムを使う）
+- [x] `applyEffect(state, effect)`（HP/MP/ゴールド/アイテムの増減、フラグの設定）
+- [x] 範囲の保証: HP・MP は 0〜最大値、ゴールド・個数は 0 未満にならない、個数が 0 になったアイテムは消す
+- [x] 買い物: ゴールドが足りないときはエラーを返す（勝手に 0 にしない）
+- [x] `isGameOver(state)`: HP が 0 ならゲームオーバー
+- [x] `consumeItem`（回復アイテムを使う）・`buyItem`（値切りで2割引き）・`restAtInn`（宿屋）。価格や回復量を AI に決めさせないため追加
+- [x] 失敗しうる変更は例外ではなく `Result`（`{ ok, value } | { ok, error }`）で返し、ツールがエラー文を AI に返せるようにする
+- [x] テスト: 境界値（最大値を超える回復、0 を下回るダメージ、ちょうど 0、持っていないアイテムを使う）
 
 ### `src/lib/game/turn.ts`（ターン制御）
-- [ ] `advanceTurn(state)` と、ターン数から GM への指示（通常 / 20ターン以降はクライマックス / 30ターンで強制終幕）を返す関数
-- [ ] テスト: 19・20・29・30ターン目の境界
+- [x] `advanceTurn(state)` と、ターン数から GM への指示（通常 / 20ターン以降はクライマックス / 30ターンで強制終幕）を返す関数
+- [x] テスト: 19・20・29・30ターン目の境界
 
 ### `src/lib/game/prompt.ts`
-- [ ] 世界設定・GM の語りのルール・現在の状態・ターン指示を組み込んだシステムプロンプトを生成する
-- [ ] テスト: 現在のステータスとターン指示が含まれること、20/30ターン目で指示が変わること
+- [x] 世界設定・GM の語りのルール・現在の状態・ターン指示を組み込んだシステムプロンプトを生成する
+- [x] テスト: 現在のステータスとターン指示が含まれること、20/30ターン目で指示が変わること
 
 ## フェーズ2: AI ルート（`src/app/api/chat/route.ts`）
 
