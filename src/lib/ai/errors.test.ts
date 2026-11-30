@@ -1,4 +1,4 @@
-import { APICallError } from 'ai';
+import { APICallError, RetryError } from 'ai';
 import { describe, expect, it } from 'vitest';
 import { toUserErrorMessage } from './errors';
 
@@ -32,5 +32,25 @@ describe('toUserErrorMessage', () => {
     const message = toUserErrorMessage(new Error('secret internal detail'));
     expect(message).not.toContain('secret');
     expect(message).toContain('再試行');
+  });
+});
+
+describe('toUserErrorMessage: 自動再試行をし尽くした場合', () => {
+  it('最後のエラーのステータスで案内する（429 が続いた）', () => {
+    const error = new RetryError({
+      message: 'retries exhausted',
+      reason: 'maxRetriesExceeded',
+      errors: [apiError(503), apiError(429)],
+    });
+    expect(toUserErrorMessage(error)).toContain('混み合って');
+  });
+
+  it('最後のエラーが API 以外なら汎用の文面', () => {
+    const error = new RetryError({
+      message: 'retries exhausted',
+      reason: 'maxRetriesExceeded',
+      errors: [new Error('network down')],
+    });
+    expect(toUserErrorMessage(error)).toBe('GM の応答中にエラーが起きました。再試行してください。');
   });
 });

@@ -202,3 +202,31 @@ describe('endBattle（敵が退くなど、撃破せずに戦闘を終える）'
     expect(endBattle(makeState()).ok).toBe(false);
   });
 });
+
+describe('flee: 氷壁', () => {
+  it('逃走に失敗しても、氷壁があればダメージは 0 で氷壁が消える', () => {
+    const outcome = unwrap(
+      flee(inBattle('clockCrab', { shielded: true }), { type: 'check', success: false }),
+    );
+    expect(outcome).toMatchObject({ escaped: false, damage: 0 });
+    expect(outcome.state.battle?.shielded).toBe(false);
+    expect(outcome.state.hp).toBe(30);
+  });
+});
+
+describe('ゲーム終了後の戦闘操作', () => {
+  const ended = inBattle('clockCrab', {}, { status: 'cleared' });
+
+  it('攻撃・逃走・戦闘終了はすべて拒否する', () => {
+    expect(resolveAttack(ended, { success: true }).ok).toBe(false);
+    expect(flee(ended, { type: 'check', success: true }).ok).toBe(false);
+    expect(endBattle(ended).ok).toBe(false);
+  });
+});
+
+describe('startBattle: フラグの影響範囲', () => {
+  it('フラグはラスボス以外の必要成功回数を変えない', () => {
+    const state = makeState({ flags: { spareGald: true, passedTrial: true } });
+    expect(unwrap(startBattle(state, 'gald')).battle?.required).toBe(3);
+  });
+});

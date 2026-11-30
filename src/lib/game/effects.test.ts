@@ -215,3 +215,30 @@ describe('restAtInn', () => {
     expect(restAtInn(makeState({ battle })).ok).toBe(false);
   });
 });
+
+describe('consumeItem: 回復以外のアイテム', () => {
+  it('星の鍵は「使う」ことができず、所持数も変わらない', () => {
+    const state = makeState({ items: [{ id: 'starKey', count: 1 }] });
+    const result = consumeItem(state, 'starKey');
+    expect(result.ok).toBe(false);
+    expect(state.items).toEqual([{ id: 'starKey', count: 1 }]);
+  });
+});
+
+describe('applyEffect: そのほかの検証', () => {
+  it('アイテムの増減が整数でなければ拒否する', () => {
+    expect(applyEffect(makeState(), { items: [{ id: 'healingLeaf', delta: 0.5 }] }).ok).toBe(false);
+  });
+
+  it('複数のアイテム変更のうち1つでも不足があれば、すべて適用しない', () => {
+    const before = makeState();
+    const result = applyEffect(before, {
+      items: [
+        { id: 'smokeBomb', delta: 1 },
+        { id: 'manaDrop', delta: -1 },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(before.items).toEqual([{ id: 'healingLeaf', count: 2 }]);
+  });
+});

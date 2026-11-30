@@ -314,3 +314,114 @@ describe('toolInputSchemas', () => {
     expect(toolInputSchemas.startBattle.safeParse({ enemyId: 'dragon' }).success).toBe(false);
   });
 });
+
+describe('rollCheck: 判定の前に弾くケース（ダイスを振らない）', () => {
+  it('技の MP が足りなければエラーにし、出目も MP も消費しない', () => {
+    const state = makeState('warrior', {
+      mp: 2,
+      battle: { enemyId: 'clockCrab', successes: 0, required: 2, fleeable: true, shielded: false },
+    });
+    const session = createGameSession(state, rolls());
+    const out = session.rollCheck({
+      purpose: 'attack',
+      kind: 'power',
+      difficulty: 'normal',
+      skillId: 'mightySlash',
+      reason: '',
+    });
+    expect(out.ok).toBe(false);
+    expect(session.getState().mp).toBe(2);
+  });
+
+  it('逃走判定に技は使えない', () => {
+    const session = createGameSession(makeState('mage'), rolls());
+    expectOk(session.startBattle({ enemyId: 'clockCrab' }));
+    const out = session.rollCheck({
+      purpose: 'flee',
+      kind: 'wisdom',
+      difficulty: 'normal',
+      skillId: 'blaze',
+      reason: '',
+    });
+    expect(out.ok).toBe(false);
+  });
+
+  it('ゲームオーバー後は判定できない', () => {
+    const session = createGameSession(makeState('warrior', { hp: 0, status: 'gameover' }), rolls());
+    const out = session.rollCheck({
+      purpose: 'other',
+      kind: 'power',
+      difficulty: 'easy',
+      reason: '',
+    });
+    expect(out.ok).toBe(false);
+    expect(!out.ok && out.error).toContain('endGame');
+  });
+});
+
+describe('rollCheck: 逃走の失敗', () => {
+  it('逃走に失敗すると戦闘は続き、反撃を受ける', () => {
+    const session = createGameSession(makeState(), rolls(2));
+    expectOk(session.startBattle({ enemyId: 'clockCrab' }));
+    const out = expectOk(
+      session.rollCheck({ purpose: 'flee', kind: 'power', difficulty: 'normal', reason: '' }),
+    );
+    expect(out.flee).toEqual({ escaped: false, damage: 3 });
+    expect(session.getState().battle).not.toBeNull();
+    expect(session.getState().hp).toBe(27);
+  });
+});
+
+describe('startBattle / updateStatus: そのほかのエラー', () => {
+  it('戦闘中に別の戦闘は始められない', () => {
+    const session = createGameSession(makeState(), rolls());
+    expectOk(session.startBattle({ enemyId: 'moleBeast' }));
+    expect(session.startBattle({ enemyId: 'clockCrab' }).ok).toBe(false);
+  });
+
+  it('startBattle は敵の名前・必要回数・逃走可否を返す', () => {
+    const session = createGameSession(makeState(), rolls());
+    const out = expectOk(session.startBattle({ enemyId: 'gald' }));
+    expect(out).toMatchObject({ enemyName: '黒騎士ガルド', required: 3, fleeable: false });
+  });
+
+  it('buy・useSkill は ID が抜けていれば拒否する', () => {
+    const session = createGameSession(makeState(), rolls());
+    expect(session.updateStatus({ action: 'buy', reason: '' }).ok).toBe(false);
+    expect(session.updateStatus({ action: 'useSkill', reason: '' }).ok).toBe(false);
+  });
+
+  it('useSkill: 使えない技（他職業）は状態を変えずに拒否する', () => {
+    const session = createGameSession(makeState('warrior', { hp: 10 }), rolls());
+    expect(
+      session.updateStatus({ action: 'useSkill', skillId: 'healingPrayer', reason: '' }).ok,
+    ).toBe(false);
+    expect(session.getState().hp).toBe(10);
+  });
+
+  it('useItem: 戦闘外で煙玉は使えない', () => {
+    const session = createGameSession(
+      makeState('warrior', { items: [{ id: 'smokeBomb', count: 1 }] }),
+      rolls(),
+    );
+    expect(session.updateStatus({ action: 'useItem', itemId: 'smokeBomb', reason: '' }).ok).toBe(
+      false,
+    );
+    expect(session.getState().items).toEqual([{ id: 'smokeBomb', count: 1 }]);
+  });
+});
+
+describe('endGame: 二重呼び出し', () => {
+  it('ターンを締めくくったあとの endGame は拒否する', () => {
+    const session = createGameSession(makeState('warrior', { hp: 1 }), rolls());
+    expectOk(session.updateStatus({ action: 'adjust', hp: -1, reason: '' }));
+    expectOk(session.endGame({ result: 'gameover' }));
+    expect(session.endGame({ result: 'gameover' }).ok).toBe(false);
+  });
+
+  it('presentChoices のあとの endGame も拒否する', () => {
+    const session = createGameSession(makeState(), rolls());
+    expectOk(session.presentChoices({ choices: ['A', 'B'] }));
+    expect(session.endGame({ result: 'clear' }).ok).toBe(false);
+  });
+});
