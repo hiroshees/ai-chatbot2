@@ -1,0 +1,6 @@
+.next
+node_modules
+pnpm-lock.yaml
+next-env.d.ts
+# ドキュメントの表の書式を手で管理するため Markdown は対象外
+*.md

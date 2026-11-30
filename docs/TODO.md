@@ -15,12 +15,12 @@
 
 ## フェーズ0: プロジェクトの土台
 
-- [ ] `create-next-app` で Next.js（App Router・TypeScript・Tailwind・ESLint・`src/`）を作る（`pnpm`）
-- [ ] 依存を追加する: `ai`, `@ai-sdk/react`, `@ai-sdk/google`, `zod`
-- [ ] 開発依存を追加する: `vitest`
-- [ ] `package.json` に `test` スクリプトを追加し、`engines.node >= 22` を指定する
-- [ ] `.env.example` を作る（`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`）。`.gitignore` に `.env*.local` が入っているか確認する
-- [ ] Prettier/ESLint の設定をそろえる（セミコロンあり・シングルクォート・2スペース）
+- [x] `create-next-app` で Next.js（App Router・TypeScript・Tailwind・ESLint・`src/`）を作る（`pnpm`）
+- [x] 依存を追加する: `ai`, `@ai-sdk/react`, `@ai-sdk/google`, `zod`
+- [x] 開発依存を追加する: `vitest`, `prettier`, `eslint-config-prettier`
+- [x] `package.json` に `test` スクリプトを追加し、`engines.node >= 22` を指定する
+- [x] `.env.example` を作る（`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`）。`.gitignore` に `.env*.local` が入っているか確認する
+- [x] Prettier/ESLint の設定をそろえる（セミコロンあり・シングルクォート・2スペース）
 - [ ] `node_modules/ai/docs/` と `node_modules/next/dist/docs/` を読み、`streamText`・`tool`・`useChat`・Route Handler の現行 API を確認する
 
 ## フェーズ1: ゲームロジック（純粋関数 + Vitest）
