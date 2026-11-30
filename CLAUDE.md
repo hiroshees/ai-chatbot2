@@ -22,7 +22,8 @@ Gemini がゲームマスター（GM）を務める、王道 JRPG 風ファン�
   - Vercel へのデプロイとは無関係。ツール呼び出しのループとストリーミング UI（`useChat`）を自前実装しないために採用
 - Tailwind CSS
 - Zod（ツール引数・ゲーム状態のスキーマ）
-- Vitest（ゲームロジックの単体テスト）
+- Vitest（単体・コンポーネント・Storybook のテスト）+ `@vitest/coverage-v8`、Testing Library + jsdom
+- Storybook 10（`@storybook/nextjs-vite` + `@storybook/addon-vitest`）、Playwright（E2E）
 - パッケージマネージャーは `pnpm`。Node.js 22 以上（AI SDK 7 の要件）
 
 ### 実装時の注意
@@ -129,12 +130,25 @@ src/
 - `src/lib/game/` の純粋関数は Vitest で単体テストを書く（ダイス、状態変更、境界値、ゲームオーバー判定、セーブデータ検証）
 - ダイスは乱数生成関数を引数で注入し、テストで出目を固定する（本番コードにテスト用分岐を入れない）
 - Gemini API はテストで実際に呼ばない。ルートハンドラのテストが必要な場合はモデル部分のみモックする
+- テストは4種類。カバレッジ（`src/` 全体）は 90% 以上を保つ（`vitest.config.mts` の閾値で検査）
+  | 種類 | 場所 | 実行環境 |
+  | --- | --- | --- |
+  | 単体（`unit`） | `src/**/*.test.ts` | Vitest・Node |
+  | コンポーネント（`component`） | `src/**/*.test.tsx` | Vitest・jsdom + Testing Library |
+  | Storybook（`storybook`） | `src/**/*.stories.tsx` の play 関数 | Vitest・実ブラウザ（Chromium） |
+  | E2E | `e2e/*.spec.ts` | Playwright（デスクトップ・スマホ） |
+- 画面のテストでは `/api/chat` の応答を `src/test/chat-stream.ts` で組み立てて差し替える（fetch / page.route）
 
 ## コマンド
 
 ```bash
 pnpm dev        # 開発サーバー起動（http://localhost:3000）
-pnpm test       # Vitest 実行
+pnpm test            # Vitest（unit / component / storybook）をすべて実行
+pnpm test:unit       # unit と component だけ（速い）
+pnpm test:storybook  # Storybook の stories を実ブラウザで実行
+pnpm test:e2e        # Playwright の E2E（開発サーバーが動いていれば再利用）
+pnpm coverage        # カバレッジ計測（90% 未満なら失敗）
+pnpm storybook       # Storybook を起動（http://localhost:6006）
 pnpm lint       # ESLint
 pnpm build      # 本番ビルド（型チェック込み）
 ```

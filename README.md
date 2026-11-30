@@ -47,7 +47,11 @@ http://localhost:3000 を開き、「はじめから」→ 名前と職業（戦
 | コマンド | 内容 |
 | --- | --- |
 | `pnpm dev` | 開発サーバーを起動 |
-| `pnpm test` | 単体テスト（Vitest） |
+| `pnpm test` | Vitest のテストをすべて実行（単体・コンポーネント・Storybook） |
+| `pnpm test:unit` | 単体・コンポーネントのテストだけ実行 |
+| `pnpm test:e2e` | Playwright の E2E テスト（初回は `pnpm exec playwright install chromium` が必要） |
+| `pnpm coverage` | カバレッジ計測（90% 未満なら失敗） |
+| `pnpm storybook` | Storybook を起動（http://localhost:6006） |
 | `pnpm lint` | ESLint |
 | `pnpm format` / `pnpm format:check` | Prettier で整形 / 整形の確認 |
 | `pnpm build` | 本番ビルド（型チェック込み） |
