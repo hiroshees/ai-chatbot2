@@ -21,7 +21,7 @@
 - [x] `package.json` に `test` スクリプトを追加し、`engines.node >= 22` を指定する
 - [x] `.env.example` を作る（`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`）。`.gitignore` に `.env*.local` が入っているか確認する
 - [x] Prettier/ESLint の設定をそろえる（セミコロンあり・シングルクォート・2スペース）
-- [ ] `node_modules/ai/docs/` と `node_modules/next/dist/docs/` を読み、`streamText`・`tool`・`useChat`・Route Handler の現行 API を確認する
+- [x] `node_modules/ai/docs/` と `node_modules/next/dist/docs/` を読み、`streamText`・`tool`・`useChat`・Route Handler の現行 API を確認する
 
 ## フェーズ1: ゲームロジック（純粋関数 + Vitest）
 
@@ -76,19 +76,21 @@
 
 ## フェーズ2: AI ルート（`src/app/api/chat/route.ts`）
 
-- [ ] `streamText` + `@ai-sdk/google` で Gemini を呼ぶ（モデル ID は `GEMINI_MODEL` から読む。Node.js ランタイム）
-- [ ] ツールを定義する（引数は Zod で検証し、計算は純粋関数に任せる）
-  - [ ] `startBattle`: 敵 ID を受け取って `battle` を開始し、敵の情報（名前・必要成功回数・逃走可否）を返す。戦闘中に呼ばれたらエラー
-  - [ ] `rollCheck`: 乱数はサーバー側で生成し、出目と成否を返す。引数は `{ kind, difficulty, skillId? }`
+- [x] `streamText` + `@ai-sdk/google` で Gemini を呼ぶ（モデル ID は `GEMINI_MODEL` から読む。Node.js ランタイム）
+- [x] ツールを定義する（引数は Zod で検証し、計算は純粋関数に任せる）
+  - [x] `startBattle`: 敵 ID を受け取って `battle` を開始し、敵の情報（名前・必要成功回数・逃走可否）を返す。戦闘中に呼ばれたらエラー
+  - [x] `rollCheck`: 乱数はサーバー側で生成し、出目と成否を返す。引数は `{ purpose: attack | flee | other, kind, difficulty, skillId?, reason }`
     - 修正値はコードが計算する（職業の得意判定 + 技のボーナス）。AI に数値を渡させない
     - 戦闘中の攻撃判定なら `resolveAttack` を続けて適用し、撃破や被ダメージの結果も返す
-  - [ ] `updateStatus`: `applyEffect` を適用し、適用後の状態を返す（フラグの設定を含む）。HP 0 ならゲームオーバーを確定する
-  - [ ] `presentChoices`: 2〜4個の選択肢を受け取る（クライアントでボタンとして描画する）
-  - [ ] `endGame`: クリア / ゲームオーバーで終了する
-- [ ] 状態の受け渡し: クライアントが `GameState` を送り、サーバーで Zod 検証してからツールに使う
-- [ ] ツール呼び出しのループ上限（stop 条件）を決め、`presentChoices` か `endGame` でそのターンを終える
-- [ ] エラー時（API キーなし・レート制限など）に適切なステータスとメッセージを返す
-- [ ] （任意）モデル部分だけをモックしたルートのテスト
+  - [x] `updateStatus`: `action`（adjust / useItem / useSkill / buy / rest）で処理を分ける。adjust の増減幅には上限を設ける（HP ±15・MP ±10・ゴールド ±100・アイテム ±3）
+  - [x] `presentChoices`: 2〜4個の選択肢を受け取る（クライアントでボタンとして描画する）
+  - [x] `endGame`: クリア / ゲームオーバーで終了する
+- [x] 状態の受け渡し: クライアントが `GameState` を送り、サーバーで Zod 検証してからツールに使う
+- [x] ツールは同じ状態を書き換えるので `toolCallConcurrency: 1` で直列に実行する
+- [x] ターン終了時の状態（ターン数を進めた後）と `turnComplete` をメッセージのメタデータで返す
+- [x] ループ制御: `presentChoices` か `endGame` を呼び、かつ描写があればターン終了（上限 8 ステップ）。描写なしで選択肢を出したら、ツールなしで描写だけ書かせる追加ステップを入れる
+- [x] エラー時（API キーなし・レート制限など）に適切なステータスとメッセージを返す
+- [x] ツールの処理本体は `src/lib/game/session.ts` に置いて単体テストし、ルートは実際の Gemini で動作確認する（モデルをモックしたルートのテストは見送り）
 
 ## フェーズ3: 保存（`src/lib/storage.ts`）
 
@@ -108,6 +110,8 @@
   - [ ] ステータスパネル（HP/MP バー、ゴールド、所持品、ターン数）
   - [ ] 戦闘中は敵の名前と撃破までの進み具合（例: ●●○）を表示する
   - [ ] 選択肢ボタン（ストリーミング完了後に表示し、生成中は押せない）
+    - 選択肢は最後の `presentChoices` の出力から作る。描写より前に届くこともあるので、表示は常に描写の後ろにする
+    - ステータスはアシスタントのメッセージの `metadata.state` で更新する。`turnComplete` が false なら再試行を促す
   - [ ] エラー表示と「再試行」ボタン
 - [ ] エンディング画面（クリア / ゲームオーバー）→ タイトルへ戻る。セーブを消す
 - [ ] 各ターン終了時にオートセーブする

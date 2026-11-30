@@ -115,6 +115,11 @@ src/
       skills.ts              # 技・魔法（MP 消費・判定ボーナス）
       turn.ts                # ターン制御（クライマックス・強制終幕の指示）
       prompt.ts              # システムプロンプト生成
+      session.ts             # 1ターン分の進行（AI ツールの処理本体）
+    ai/
+      tools.ts               # AI SDK のツール定義とメッセージの型
+      turn-control.ts        # ターン終了の判定（描写なしの選択肢を防ぐ）
+      errors.ts              # API エラーを表示用の文面に変換
     storage.ts               # localStorage の読み書き
 ```
 
