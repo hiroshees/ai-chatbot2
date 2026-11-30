@@ -45,3 +45,9 @@ next-env.d.ts
 
 # ブラウザ検証ツール（Playwright MCP）のスクリーンショットやログ
 /.playwright-mcp/
+
+# テスト・Storybook の出力
+/test-results/
+/playwright-report/
+/storybook-static/
+*storybook.log
