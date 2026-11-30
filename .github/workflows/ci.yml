@@ -1,0 +1,78 @@
+# CI: 静的チェック・ビルド・テストのみ（デプロイはしない）
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同じブランチで新しい実行が始まったら古い実行は止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint / Format / Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # pnpm のバージョンは package.json の packageManager に従う
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      # API キーは実行時にのみ参照するため、ビルドには不要
+      - run: pnpm build
+
+  test:
+    name: Vitest（unit / component / storybook + カバレッジ）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # storybook プロジェクトは実ブラウザ（Chromium）で動かす
+      - run: pnpm exec playwright install --with-deps chromium
+      # 全プロジェクトを実行し、カバレッジ 90% 未満なら失敗する
+      - run: pnpm coverage
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+
+  e2e:
+    name: E2E（Playwright）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # desktop / mobile とも Chromium 系デバイスなので Chromium のみ入れる
+      - run: pnpm exec playwright install --with-deps chromium
+      # /api/chat は各テストで差し替えるので Gemini のキーは不要
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
