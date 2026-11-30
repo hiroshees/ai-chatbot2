@@ -76,6 +76,7 @@ function rulesSection(state: GameState): string {
       'モンスターが現れたら startBattle に敵 ID を渡して戦闘を始める',
       '戦闘中の攻撃は rollCheck（purpose: attack）で行う。撃破・被ダメージ・報酬はツールが判定するので、結果に従って描写する',
       '逃げるときは rollCheck（purpose: flee。常にふつう判定）か、updateStatus の useItem で煙玉を使う（確実に逃げられる）。ボスからは逃げられない',
+      '戦闘中は場面を移さない。撃破・逃走のほか、敵が退く・降参する展開なら updateStatus の endBattle で戦闘を終える（報酬なし。魔王戦では使えず、ガルド戦は20ターン目以降だけ）',
       'アイテム・買い物・宿屋は updateStatus の useItem / buy / rest を使う。価格や回復量は書かなくてよい（ツールが決める）',
     ]),
     '',
@@ -93,6 +94,9 @@ function rulesSection(state: GameState): string {
     ]),
   ].join('\n');
 }
+
+/** HP がこの割合以下なら、回復できる選択肢を出すよう促す */
+const LOW_HP_RATIO = 1 / 3;
 
 function statusSection(state: GameState): string {
   const job = JOBS[state.job];
@@ -114,6 +118,12 @@ function statusSection(state: GameState): string {
       battle,
       `物語フラグ: ${flags.length > 0 ? flags.join(' / ') : 'なし'}`,
     ]),
+    // HP が少ないときは、回復の機会を必ず残す（通しプレイで低 HP のまま倒れる例があった）
+    ...(state.hp <= state.maxHp * LOW_HP_RATIO
+      ? [
+          '\n⚠ HP が残りわずかです。次の選択肢には、回復できる選択肢を必ず1つ含める（回復アイテム・回復の技・宿屋・逃走など、今の状況で取れるもの）',
+        ]
+      : []),
   ].join('\n');
 }
 
@@ -122,6 +132,8 @@ const TURN_FLOW_RULES = [
   '1ターンの手順: (1) 必要ならツールで判定・状態変更 → (2) ツールの結果を踏まえて描写を書く → (3) 最後に presentChoices を1回だけ呼ぶ',
   '描写を書かずに presentChoices を呼ばない。判定をしたターンは、出目と結果（命中・被ダメージ・撃破など）を必ず描写に反映する',
   'ゲームが終わるターンは presentChoices の代わりに、結末の描写を書いてから endGame を呼ぶ',
+  // 通しプレイで、回復の機会がないまま低 HP で最終決戦に入り一撃で倒れる例があったため
+  'ボスとの戦闘を始める前のターンには、回復・買い物・宿屋などの準備ができる選択肢を必ず1つ含める',
 ];
 
 const GM_ROLE = [

@@ -77,4 +77,26 @@ describe('buildSystemPrompt', () => {
   it('毎ターン最後に presentChoices を呼ぶルールを含む', () => {
     expect(buildSystemPrompt(makeState())).toContain('presentChoices');
   });
+
+  it('戦闘中は場面を移さず、撃破せずに終えるときは endBattle を使うルールを含む', () => {
+    const prompt = buildSystemPrompt(makeState());
+    expect(prompt).toContain('戦闘中は場面を移さない');
+    expect(prompt).toContain('endBattle');
+  });
+
+  it('ボス戦の前に準備の選択肢を出すルールを含む', () => {
+    expect(buildSystemPrompt(makeState())).toContain('ボスとの戦闘を始める前');
+  });
+
+  describe('HP が少ないときの回復の促し（魔法使い 最大HP 18）', () => {
+    it('HP が最大値の 1/3 ちょうど（6）なら、回復の選択肢を求める', () => {
+      expect(buildSystemPrompt(makeState({ hp: 6 }))).toContain('回復できる選択肢を必ず1つ含める');
+    });
+
+    it('HP が 1/3 を超えていれば（7）、回復の選択肢は求めない', () => {
+      expect(buildSystemPrompt(makeState({ hp: 7 }))).not.toContain(
+        '回復できる選択肢を必ず1つ含める',
+      );
+    });
+  });
 });
