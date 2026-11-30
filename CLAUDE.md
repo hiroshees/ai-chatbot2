@@ -104,7 +104,7 @@ src/
   app/
     page.tsx                 # タイトル / キャラ作成 / 冒険画面
     api/chat/route.ts        # Gemini 呼び出し（streamText + tools）
-  components/                # UI コンポーネント
+  components/                # UI コンポーネント（GameApp / Adventure / StoryLog / DiceCard / StatusPanel など）
   lib/
     game/
       world.ts               # 世界設定（固有名詞・地名など）
@@ -121,6 +121,7 @@ src/
       turn-control.ts        # ターン終了の判定（描写なしの選択肢を防ぐ）
       errors.ts              # API エラーを表示用の文面に変換
     storage.ts               # localStorage の読み書き
+    chat-view.ts             # 会話履歴から表示用の状態・選択肢を求める
 ```
 
 ## テスト方針
