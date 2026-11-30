@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { flee, resolveAttack, startBattle } from './battle';
+import { endBattle, flee, resolveAttack, startBattle } from './battle';
 import type { AttackOutcome, FleeOutcome } from './battle';
 import { rollCheck } from './dice';
 import type { CheckResult, Rng } from './dice';
@@ -37,9 +37,9 @@ export const toolInputSchemas = {
   }),
   updateStatus: z.object({
     action: z
-      .enum(['adjust', 'useItem', 'useSkill', 'buy', 'rest'])
+      .enum(['adjust', 'useItem', 'useSkill', 'buy', 'rest', 'endBattle'])
       .describe(
-        'adjust: 罠・宝箱・報酬などの増減 / useItem: アイテムを使う / useSkill: 回復・防御の技を使う / buy: 道具屋で買う / rest: 宿屋に泊まる',
+        'adjust: 罠・宝箱・報酬などの増減 / useItem: アイテムを使う / useSkill: 回復・防御の技を使う / buy: 道具屋で買う / rest: 宿屋に泊まる / endBattle: 敵が退く・降参するなど、撃破せずに戦闘を終える（報酬なし）',
       ),
     hp: z.int().min(-15).max(15).optional().describe('adjust: HP の増減'),
     mp: z.int().min(-10).max(10).optional().describe('adjust: MP の増減'),
@@ -242,6 +242,8 @@ export function createGameSession(initial: GameState, rng: Rng = Math.random) {
           );
         case 'rest':
           return commit(restAtInn(state));
+        case 'endBattle':
+          return commit(endBattle(state));
       }
     },
 

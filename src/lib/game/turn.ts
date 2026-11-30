@@ -40,12 +40,12 @@ export function turnInstruction(turn: number): string {
       return [
         header,
         'クライマックスです。黒霧の城と魔王ヴァルグリムとの決戦へ物語を向かわせてください。',
-        'まだ星読みの塔を攻略していない場合は、ガルドが改心して星の鍵を渡すなどの展開で城へ進めてください。',
+        'まだ星読みの塔を攻略していない場合は、ガルドが改心して星の鍵を渡すなどの展開で城へ進めてください（ガルドと戦闘中なら、updateStatus の endBattle で戦闘を終え、adjust で星の鍵を渡す）。',
       ].join('\n');
     case 'finale':
       return [
         header,
-        '最終ターンです。どこにいても魔王ヴァルグリムとの最終決戦を始めてください（戦闘中でなければ startBattle を呼ぶ）。',
+        '最終ターンです。どこにいても魔王ヴァルグリムとの最終決戦を始めてください（startBattle を呼ぶ。ほかの敵と戦闘中なら、先に updateStatus の endBattle で終える）。',
         '決着がついたら（撃破または HP が 0）、必ず endGame を呼んで物語を終えてください。',
       ].join('\n');
   }

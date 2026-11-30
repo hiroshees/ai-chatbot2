@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flee, resolveAttack, startBattle } from './battle';
+import { endBattle, flee, resolveAttack, startBattle } from './battle';
 import { createInitialState } from './state';
 import type { BattleState, GameState, Result } from './state';
 import type { EnemyId } from './world';
@@ -174,5 +174,31 @@ describe('flee', () => {
 
   it('戦闘中でなければエラー', () => {
     expect(flee(makeState(), { type: 'check', success: true }).ok).toBe(false);
+  });
+});
+
+describe('endBattle（敵が退くなど、撃破せずに戦闘を終える）', () => {
+  it('通常の敵とはいつでも終えられ、報酬はない', () => {
+    const state = unwrap(endBattle(inBattle('clockCrab', {}, { turn: 5 })));
+    expect(state.battle).toBeNull();
+    expect(state.gold).toBe(50);
+  });
+
+  it('ガルド戦は 19 ターン目には終えられない', () => {
+    expect(endBattle(inBattle('gald', { fleeable: false }, { turn: 19 })).ok).toBe(false);
+  });
+
+  it('ガルド戦は 20 ターン目からは終えられる（改心して鍵を渡す展開）', () => {
+    expect(
+      unwrap(endBattle(inBattle('gald', { fleeable: false }, { turn: 20 }))).battle,
+    ).toBeNull();
+  });
+
+  it('魔王戦はいつでも終えられない', () => {
+    expect(endBattle(inBattle('valgrim', { fleeable: false }, { turn: 30 })).ok).toBe(false);
+  });
+
+  it('戦闘中でなければエラー', () => {
+    expect(endBattle(makeState()).ok).toBe(false);
   });
 });

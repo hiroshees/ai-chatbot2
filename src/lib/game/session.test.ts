@@ -218,6 +218,20 @@ describe('updateStatus', () => {
     expectOk(session.updateStatus({ action: 'rest', reason: '' }));
     expect(session.getState()).toMatchObject({ hp: 30, gold: 30 });
   });
+
+  it('endBattle: 20ターン目以降はガルドとの戦闘を撃破せずに終えられる', () => {
+    const session = createGameSession(makeState('warrior', { turn: 20 }), rolls());
+    expectOk(session.startBattle({ enemyId: 'gald' }));
+    expectOk(session.updateStatus({ action: 'endBattle', reason: 'ガルドが改心した' }));
+    expect(session.getState().battle).toBeNull();
+  });
+
+  it('endBattle: 魔王戦は終えられない', () => {
+    const session = createGameSession(makeState('warrior', { turn: 30 }), rolls());
+    expectOk(session.startBattle({ enemyId: 'valgrim' }));
+    expect(session.updateStatus({ action: 'endBattle', reason: '' }).ok).toBe(false);
+    expect(session.getState().battle?.enemyId).toBe('valgrim');
+  });
 });
 
 describe('ターンの終わり方', () => {

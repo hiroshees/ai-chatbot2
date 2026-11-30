@@ -1,6 +1,7 @@
 import { applyEffect } from './effects';
 import { fail, ok } from './state';
 import type { BattleState, GameState, Result } from './state';
+import { CLIMAX_TURN } from './turn';
 import { ENEMIES, FINAL_BOSS_ID } from './world';
 import type { EnemyId } from './world';
 
@@ -111,4 +112,22 @@ export function flee(state: GameState, method: FleeMethod): Result<FleeOutcome> 
   const counter = takeEnemyAttack(state, battle);
   if (!counter.ok) return counter;
   return ok({ state: counter.value.state, escaped: false, damage: counter.value.damage });
+}
+
+/**
+ * 撃破せずに戦闘を終える（敵が退く・降参するなど。報酬なし）。
+ * docs/world.md の「20ターンを過ぎたらガルドが改心して鍵を渡す」展開を実現するためのもの。
+ * 魔王戦は終えられず、ボス（ガルド）はクライマックス以降だけ終えられる。
+ */
+export function endBattle(state: GameState): Result<GameState> {
+  const battle = state.battle;
+  if (state.status !== 'playing') return fail('ゲームはすでに終了しています');
+  if (!battle) return fail('戦闘中ではありません');
+  const enemy = ENEMIES[battle.enemyId];
+  if (battle.enemyId === FINAL_BOSS_ID)
+    return fail(`${enemy.name}との戦いは決着がつくまで終わりません`);
+  if (enemy.boss && state.turn < CLIMAX_TURN) {
+    return fail(`${enemy.name}との戦いは、まだ撃破せずに終えることはできません`);
+  }
+  return ok({ ...state, battle: null });
 }

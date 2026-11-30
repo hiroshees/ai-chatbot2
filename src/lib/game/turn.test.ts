@@ -51,6 +51,8 @@ describe('turnInstruction', () => {
     const text = turnInstruction(20);
     expect(text).toContain('クライマックス');
     expect(text).toContain('黒霧の城');
+    // ガルド戦の途中でクライマックスを迎えた場合に、戦闘を終える手段を示す
+    expect(text).toContain('endBattle');
   });
 
   it('30ターン目は最終決戦を始め、決着したら endGame を呼ぶよう指示する', () => {
