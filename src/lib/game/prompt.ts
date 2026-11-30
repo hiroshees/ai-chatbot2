@@ -68,14 +68,15 @@ function rulesSection(state: GameState): string {
     `rollCheck で判定する。難易度: ${difficulties.join(' / ')}`,
     `判定の種類: ${kinds.join(' / ')}。職業の得意な種類には +${APTITUDE_BONUS}（ツールが自動で加える）`,
     '',
-    '## 主人公の技・魔法（rollCheck の skillId、または単独で使う）',
+    '## 主人公の技・魔法（判定ボーナスの技は rollCheck の skillId、回復・防御の技は updateStatus の useSkill で使う）',
     bullets(ownSkills),
     '',
     '## 戦闘',
     bullets([
       'モンスターが現れたら startBattle に敵 ID を渡して戦闘を始める',
-      '戦闘中の攻撃は rollCheck で行う。撃破・被ダメージ・報酬はツールが判定するので、結果に従って描写する',
-      '逃げるのはふつう判定（煙玉なら確実）。ボスからは逃げられない',
+      '戦闘中の攻撃は rollCheck（purpose: attack）で行う。撃破・被ダメージ・報酬はツールが判定するので、結果に従って描写する',
+      '逃げるときは rollCheck（purpose: flee。常にふつう判定）か、updateStatus の useItem で煙玉を使う（確実に逃げられる）。ボスからは逃げられない',
+      'アイテム・買い物・宿屋は updateStatus の useItem / buy / rest を使う。価格や回復量は書かなくてよい（ツールが決める）',
     ]),
     '',
     '## 敵 ID',
@@ -116,6 +117,13 @@ function statusSection(state: GameState): string {
   ].join('\n');
 }
 
+// 1ターンの手順。判定ツールのあとに描写を書かず選択肢だけ出すことがあるため、順序を明示する
+const TURN_FLOW_RULES = [
+  '1ターンの手順: (1) 必要ならツールで判定・状態変更 → (2) ツールの結果を踏まえて描写を書く → (3) 最後に presentChoices を1回だけ呼ぶ',
+  '描写を書かずに presentChoices を呼ばない。判定をしたターンは、出目と結果（命中・被ダメージ・撃破など）を必ず描写に反映する',
+  'ゲームが終わるターンは presentChoices の代わりに、結末の描写を書いてから endGame を呼ぶ',
+];
+
 const GM_ROLE = [
   'あなたは王道 JRPG 風ファンタジーの短編テキストアドベンチャーのゲームマスター（GM）です。',
   'プレイヤーは選択肢ボタンだけで遊びます。日本語で語ってください。',
@@ -127,7 +135,7 @@ export function buildSystemPrompt(state: GameState): string {
     GM_ROLE,
     worldSection(),
     rulesSection(state),
-    `# 語りのルール\n${bullets(NARRATION_RULES)}\n- 毎ターン最後に必ず presentChoices を1回だけ呼ぶ（ゲームが終わるターンは代わりに endGame を呼ぶ）`,
+    `# 語りのルール\n${bullets(NARRATION_RULES)}\n${bullets(TURN_FLOW_RULES)}`,
     statusSection(state),
     `# 進行\n${turnInstruction(state.turn)}`,
   ].join('\n\n');
