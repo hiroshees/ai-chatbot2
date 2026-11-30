@@ -1,26 +1,58 @@
 @import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 王道 JRPG 風の配色: 夜空の紺 × 白枠のウィンドウ × 金のアクセント */
+@theme {
+  --color-night: #070b1f;
+  --color-window: #111a3d;
+  --color-window-edge: #e9e4d4;
+  --color-gold: #f2c14e;
+  --color-hp: #e5484d;
+  --color-hp-safe: #46a758;
+  --color-mp: #3e8eed;
+  --font-sans:
+    'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', system-ui,
+    sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: radial-gradient(ellipse at top, #1b2659 0%, transparent 60%), var(--color-night);
+  color: #f4f1e8;
+  min-height: 100dvh;
+}
+
+@layer components {
+  /* メッセージウィンドウ風の枠 */
+  .rpg-window {
+    border: 2px solid var(--color-window-edge);
+    border-radius: 0.75rem;
+    background: color-mix(in oklab, var(--color-window) 94%, transparent);
+    box-shadow:
+      0 0 0 3px var(--color-night),
+      0 8px 24px rgb(0 0 0 / 0.45);
+  }
+
+  .rpg-button {
+    border: 2px solid var(--color-window-edge);
+    border-radius: 0.5rem;
+    background: var(--color-window);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    transition:
+      background-color 120ms,
+      color 120ms,
+      transform 120ms;
+  }
+  .rpg-button:hover:not(:disabled),
+  .rpg-button:focus-visible {
+    background: var(--color-window-edge);
+    color: var(--color-night);
+    outline: none;
+  }
+  .rpg-button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .rpg-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
